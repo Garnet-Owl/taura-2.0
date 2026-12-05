@@ -15,6 +15,7 @@ from scripts.evaluate import (
     calculate_translation_scores,
     evaluate_retrieval_accuracy,
     load_all_parallel_csvs,
+    main,
 )
 from scripts.train_embeddings import save_metrics
 
@@ -235,3 +236,25 @@ class TestEvaluationEdgeCases(unittest.TestCase):
         with then("nothing is correct and MRR is 1/n per query"):
             assert_that(metrics["accuracy_top1"], is_(equal_to(0.0)))
             assert_that(metrics["mrr"], is_(close_to(0.5, delta=1e-6)))
+
+
+class TestMainWithMissingModels(unittest.TestCase):
+    def test_returns_without_loading_when_model_files_missing(self):
+        """Should log an error and skip evaluation if trained models are absent."""
+        with given([]) as _:
+            missing = Path(tempfile.mkdtemp()) / "absent.bin"
+            with (
+                patch(
+                    "scripts.train_embeddings.load_train_and_val",
+                    return_value=(["a"], ["b"], ["c"], ["d"]),
+                ),
+                patch("scripts.evaluate.config.KI_MODEL_PATH", str(missing)),
+                patch("scripts.evaluate.fasttext.load_model") as load_model,
+                patch("scripts.evaluate.logger") as log,
+            ):
+                with when("main runs"):
+                    main()
+
+                with then("an error is logged and no model is loaded"):
+                    assert_that(log.error.called, is_(True))
+                    assert_that(load_model.called, is_(False))
