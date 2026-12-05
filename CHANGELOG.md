@@ -375,3 +375,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-05 - Decoding Settings Check For English→Kikuyu (N15)
 - Tried different search widths and length settings when the small English→Kikuyu model writes its translation. A wider search gained only 0.3 BLEU while taking twice as long; a narrow one lost 2 BLEU; a repetition penalty hurt. The current setting (4 beams) stays. The published model has seen the validation sentences, so these numbers only compare settings with each other and are not a quality score.
+
+## 2026-12-05 - Tests For Neural Model Loading
+- Added tests for loading the neural translation models (CPU, int8, both tokenizers, only the directions present on disk). No behaviour changed.
