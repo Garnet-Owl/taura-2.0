@@ -360,3 +360,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-11-08 - Regularisation Test (N14)
 - Tried label smoothing and higher dropout when training the small Kikuyu→English model: 35.5 BLEU vs 41.6, clearly worse, so we keep the current training recipe. The English→Kikuyu half of the test ran out of GPU memory and was not repeated.
+
+## 2026-12-05 - Test Coverage For Text Extraction Helpers
+- Added tests for the Bible monolingual text extractor and the seed-dictionary builder, which previously had none. No behaviour changed.
