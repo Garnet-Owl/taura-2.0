@@ -363,3 +363,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-05 - Test Coverage For Text Extraction Helpers
 - Added tests for the Bible monolingual text extractor and the seed-dictionary builder, which previously had none. No behaviour changed.
+
+## 2026-12-05 - Test Coverage For Server Startup Helpers
+- Added tests for how the server loads parallel data, the optional neural model, startup model sync and the model-info endpoint (including a corrupt metrics file). No behaviour changed.
