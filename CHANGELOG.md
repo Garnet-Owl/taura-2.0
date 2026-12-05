@@ -360,3 +360,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-11-08 - Regularisation Test (N14)
 - Tried label smoothing and higher dropout when training the small Kikuyu→English model: 35.5 BLEU vs 41.6, clearly worse, so we keep the current training recipe. The English→Kikuyu half of the test ran out of GPU memory and was not repeated.
+
+## 2026-12-05 - More Tests For The Synthetic-Sentence Picker
+- Added tests for the script that picks the next English sentences for translation (the known-sentence check and the command-line entry point). No behaviour changed.
