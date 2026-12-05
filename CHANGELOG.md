@@ -380,3 +380,6 @@ belong in handoffs, tests, and code comments.
 - Added tests for loading the neural translation models (CPU, int8, both tokenizers, only the directions present on disk). No behaviour changed.
 ## 2026-12-05 - More Tests For The Synthetic-Sentence Picker
 - Added tests for the script that picks the next English sentences for translation (the known-sentence check and the command-line entry point). No behaviour changed.
+
+## 2026-12-06 - Evaluation Script Safety Test
+- Added a test that the offline evaluation script stops with a clear error when the trained models are missing, instead of crashing. No behaviour changed.
