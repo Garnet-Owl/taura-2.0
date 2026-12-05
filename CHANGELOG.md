@@ -363,3 +363,15 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-05 - Test Coverage For Run-Folder Selection
 - Added tests for how the project picks the latest FastText training run (prefers the newest complete run, falls back sensibly when none exist). No behaviour changed.
+
+## 2026-12-05 - Test Coverage For Text Extraction Helpers
+- Added tests for the Bible monolingual text extractor and the seed-dictionary builder, which previously had none. No behaviour changed.
+
+## 2026-12-05 - Test Coverage For Server Startup Helpers
+- Added tests for how the server loads parallel data, the optional neural model, startup model sync and the model-info endpoint (including a corrupt metrics file). No behaviour changed.
+
+## 2026-12-05 - Test Coverage For Embedding Helpers
+- Added tests for how the retrieval model reads machine memory and for its safe fall-back to the CPU when the GPU similarity step fails. No behaviour changed.
+
+## 2026-12-05 - Decoding Settings Check For English→Kikuyu (N15)
+- Tried different search widths and length settings when the small English→Kikuyu model writes its translation. A wider search gained only 0.3 BLEU while taking twice as long; a narrow one lost 2 BLEU; a repetition penalty hurt. The current setting (4 beams) stays. The published model has seen the validation sentences, so these numbers only compare settings with each other and are not a quality score.
