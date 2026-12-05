@@ -1,18 +1,21 @@
 """Unit tests for cross-lingual word embeddings alignment and translation."""
 
+import sys
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 from givenpy import given, then, when
 from hamcrest import assert_that, equal_to, is_
 
+from app.api import embeddings
 from app.api.embeddings import (
     CrossLingualTranslator,
     compute_csls_penalty,
     extract_identical_string_dictionary,
     extract_parallel_proper_noun_anchors,
     get_sentence_embedding,
+    get_total_memory_gb,
     get_worker_count,
     iterative_procrustes,
     learn_alignment_matrix,
@@ -372,3 +375,38 @@ class TestWorkerCount(unittest.TestCase):
             )
         with then([]) as _:
             assert_that(workers, equal_to(2))
+
+
+class TestTotalMemory(unittest.TestCase):
+    def test_returns_physical_memory_in_gigabytes(self):
+        with given([]) as _:
+            sysconf = {"SC_PAGE_SIZE": 4096, "SC_PHYS_PAGES": 4 * 1024**3 // 4096}
+        with when([]) as _:
+            with patch.object(embeddings.os, "sysconf", side_effect=sysconf.get):
+                memory = get_total_memory_gb()
+        with then([]) as _:
+            assert_that(memory, equal_to(4.0))
+
+    def test_returns_zero_when_memory_cannot_be_read(self):
+        with given([]) as _:
+            failing = MagicMock(side_effect=OSError("unavailable"))
+        with when([]) as _:
+            with patch.object(embeddings.os, "sysconf", failing):
+                memory = get_total_memory_gb()
+        with then([]) as _:
+            assert_that(memory, equal_to(0.0))
+
+
+class TestCslsGpuFallback(unittest.TestCase):
+    def test_falls_back_to_numpy_when_the_gpu_path_fails(self):
+        with given([]) as _:
+            broken_torch = MagicMock()
+            broken_torch.tensor.side_effect = RuntimeError("no gpu")
+            embs = np.array([[1.0, 0.0], [0.0, 1.0]])
+            ref = np.array([[1.0, 0.0], [1.0, 0.0]])
+        with when([]) as _:
+            with patch.object(embeddings, "is_cuda_available", True):
+                with patch.dict(sys.modules, {"torch": broken_torch}):
+                    penalty = compute_csls_penalty(embs, ref, k=1)
+        with then([]) as _:
+            assert_that(penalty.tolist(), equal_to([1.0, 0.0]))

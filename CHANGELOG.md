@@ -366,3 +366,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-05 - Test Coverage For Server Startup Helpers
 - Added tests for how the server loads parallel data, the optional neural model, startup model sync and the model-info endpoint (including a corrupt metrics file). No behaviour changed.
+
+## 2026-12-05 - Test Coverage For Embedding Helpers
+- Added tests for how the retrieval model reads machine memory and for its safe fall-back to the CPU when the GPU similarity step fails. No behaviour changed.
