@@ -380,3 +380,6 @@ belong in handoffs, tests, and code comments.
 - Added tests for loading the neural translation models (CPU, int8, both tokenizers, only the directions present on disk). No behaviour changed.
 ## 2026-12-05 - More Tests For The Synthetic-Sentence Picker
 - Added tests for the script that picks the next English sentences for translation (the known-sentence check and the command-line entry point). No behaviour changed.
+
+## 2026-12-05 - Filtered Distillation Test (N15, pending)
+- Started a second attempt at teaching the small English→Kikuyu model from the big one, this time keeping only the 6,255 of 26,751 machine-made pairs that translate back to English reasonably well. The Kaggle job (`jameswanjiku/taura-marian-distil-f`) was still queued when this session ended, so there is no score yet.
