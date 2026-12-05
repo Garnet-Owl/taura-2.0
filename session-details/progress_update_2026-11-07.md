@@ -36,3 +36,6 @@ None.
 
 ## Update: N14
 - N14 (Kaggle `jameswanjiku/taura-marian-ls`, 3,489 val): label smoothing 0.1 + dropout 0.2/0.1/0.1, 12 epochs. Ki->En 35.45 BLEU / 54.52 chrF vs N8 41.55 / 57.97: worse, rejected. En->Ki OOM (fp32 logits in custom loss), not rerun. Not published.
+
+## Update: N15
+- N15 (CPU only, published CT2 int8 En->Ki model, 300 random val sentences, 4 threads): beam 4 53.53 BLEU / 186 ms per sentence (baseline); beam 1 51.54 / 80 ms; beam 8 53.87 / 386 ms; beam 4 + length penalty 1.4 53.41 / 147 ms; beam 4 + repetition penalty 1.1 48.77 / 145 ms. The published model was trained on train+val+test, so absolute scores are inflated and only the comparison between settings is meaningful. Decoding settings give no real gain; beam 4 stays. Not a held-out score; README table unchanged.

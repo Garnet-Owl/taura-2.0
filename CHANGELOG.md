@@ -369,3 +369,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-05 - Test Coverage For Embedding Helpers
 - Added tests for how the retrieval model reads machine memory and for its safe fall-back to the CPU when the GPU similarity step fails. No behaviour changed.
+
+## 2026-12-05 - Decoding Settings Check For English→Kikuyu (N15)
+- Tried different search widths and length settings when the small English→Kikuyu model writes its translation. A wider search gained only 0.3 BLEU while taking twice as long; a narrow one lost 2 BLEU; a repetition penalty hurt. The current setting (4 beams) stays. The published model has seen the validation sentences, so these numbers only compare settings with each other and are not a quality score.
