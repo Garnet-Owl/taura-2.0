@@ -1,9 +1,11 @@
 """Unit tests for picking the next English sentences to translate."""
 
 import bz2
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from givenpy import given, then, when
 from hamcrest import assert_that, contains_exactly, equal_to, is_
@@ -11,7 +13,9 @@ from hamcrest import assert_that, contains_exactly, equal_to, is_
 from scripts.select_synthetic_sources import (
     is_usable,
     jaccard,
+    known_sentences,
     load_tatoeba,
+    main,
     select,
     used_ids,
 )
@@ -77,3 +81,48 @@ class TestSourceFiles(unittest.TestCase):
             rows = load_tatoeba(tmp)
         with then("short malformed lines are skipped"):
             assert_that(rows, equal_to([("7", "Hello there my friend.")]))
+
+    def test_known_sentences_covers_parallel_and_synthetic_english(self) -> None:
+        with given([]) as _:
+            tmp = Path(tempfile.mkdtemp(prefix="taura-synth-"))
+            synthetic, parallel = tmp / "synthetic", tmp / "parallel"
+            synthetic.mkdir()
+            parallel.mkdir()
+            (synthetic / "batch_001.csv").write_text(
+                'English,Kikuyu,Confidence,Source\n"See you soon.",X,1,tatoeba:1\n'
+            )
+            (parallel / "book_aligned.csv").write_text(
+                "Kikuyu,English\nMaitho,Eyes open.\n"
+            )
+        with when("collecting known sentences"):
+            known = known_sentences(synthetic, parallel)
+        with then("both sources are normalised into the set"):
+            assert_that("see you soon" in known, is_(True))
+            assert_that("eyes open" in known, is_(True))
+
+
+class TestMain(unittest.TestCase):
+    def test_main_writes_selected_rows_to_the_output_file(self) -> None:
+        with given([]) as _:
+            tmp = Path(tempfile.mkdtemp(prefix="taura-synth-"))
+            out = tmp / "picked.tsv"
+            argv = ["prog", "--count", "1", "--out", str(out), "--cache", "c"]
+        with when("running main with every data source stubbed"):
+            with (
+                mock.patch.object(sys, "argv", argv),
+                mock.patch(
+                    "scripts.select_synthetic_sources.load_tatoeba",
+                    return_value=[("9", "We should look after our parents.")],
+                ),
+                mock.patch("scripts.select_synthetic_sources.used_ids", return_value=set()),
+                mock.patch(
+                    "scripts.select_synthetic_sources.known_sentences",
+                    return_value=set(),
+                ),
+            ):
+                main()
+        with then("one tab-separated row is written"):
+            assert_that(
+                out.read_text().strip(),
+                equal_to("tatoeba:9\tWe should look after our parents."),
+            )
