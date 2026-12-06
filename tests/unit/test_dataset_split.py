@@ -13,6 +13,7 @@ from scripts.prepare_dataset import (
     build_external_train,
     build_splits,
     clean_text,
+    detokenize,
     has_glued_words,
     load_parallel_pairs,
     write_split_tsv,
@@ -252,3 +253,29 @@ class TestBuildExternalTrain(unittest.TestCase):
             lines = (splits / "train_external.tsv").read_text(encoding="utf-8").splitlines()
             assert_that(count, is_(equal_to(1)))
             assert_that(lines, is_(equal_to(["kikuyu\tenglish", "ki-a\thello"])))
+
+
+class TestDetokenize(unittest.TestCase):
+    def test_tokenised_punctuation_is_rejoined(self):
+        """OPUS-style spaced punctuation becomes ordinary running text."""
+        with given([]) as _:
+            text = "Eliashib 's son said , \" We do n't know ( Neh . 6 : 17 ) \" !"
+
+        with when("it is detokenised"):
+            result = detokenize(text)
+
+        with then("punctuation, apostrophes and quotes touch their words"):
+            assert_that(
+                result, equal_to("Eliashib's son said, \"We don't know (Neh. 6: 17)\"!")
+            )
+
+    def test_plain_text_is_unchanged(self):
+        """Text that is already normal is left alone."""
+        with given([]) as _:
+            text = 'Nĩ ndĩrona mũndũ, na akĩnjĩra: "Ĩ!"'
+
+        with when("it is detokenised"):
+            result = detokenize(text)
+
+        with then("nothing changes"):
+            assert_that(result, equal_to(text))

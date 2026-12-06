@@ -444,3 +444,10 @@ belong in handoffs, tests, and code comments.
 ## 2026-12-06 - Leave Out One External Source For Ablations
 - `scripts.prepare_dataset --exclude-source <name>` now skips a chosen downloaded dataset when building the extra training file, so we can test whether a noisy source (for example the web comments) helps or hurts without editing files by hand.
 - Surveyed more sources: the Kikuyu Wikipedia dump is tiny (about 1.8 MB compressed), the Kikuyu-Swahili set has no English side, and the other small Hugging Face sets have no stated licence or are only a few hundred pairs, so none were added.
+
+
+## 2026-12-06 - Licence Check Of Other Kikuyu Datasets
+- Looked at four other public Kikuyu datasets on Hugging Face: none states a licence, so none is added. Two English-Kikuyu sets are tiny (about 420 and a few thousand rows), one is audio only (214 GB, gated), and one is Kikuyu-Swahili, not English.
+
+## 2026-12-06 - Normal Punctuation In Downloaded Training Text
+- About 97% of the big downloaded publication set had spaced-out punctuation ("word , word 's"), unlike the Bible text and the validation set, which would teach the model to write that way and cost score. `scripts.prepare_dataset` now rejoins it into normal spacing for all downloaded data, and the Kaggle training data was refreshed to match.
