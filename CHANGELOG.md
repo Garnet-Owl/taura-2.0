@@ -451,3 +451,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Normal Punctuation In Downloaded Training Text
 - About 97% of the big downloaded publication set had spaced-out punctuation ("word , word 's"), unlike the Bible text and the validation set, which would teach the model to write that way and cost score. `scripts.prepare_dataset` now rejoins it into normal spacing for all downloaded data, and the Kaggle training data was refreshed to match.
+
+## 2026-12-06 - Cleaner External Training Pairs
+- Downloaded training text now also has "house - to - house" style spaced hyphens closed up (17% of it had them, against 0.1% of the Bible text), and pairs whose Kikuyu and English lengths differ by more than about 3 to 1 are dropped as likely misaligned (about 1,000 pairs). Held-out data is unchanged.

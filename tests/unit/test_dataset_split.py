@@ -15,6 +15,7 @@ from scripts.prepare_dataset import (
     clean_text,
     detokenize,
     has_glued_words,
+    is_misaligned,
     load_parallel_pairs,
     write_split_tsv,
 )
@@ -279,3 +280,31 @@ class TestDetokenize(unittest.TestCase):
 
         with then("nothing changes"):
             assert_that(result, equal_to(text))
+
+
+class TestHyphenAndAlignment(unittest.TestCase):
+    def test_spaced_hyphens_between_words_are_joined(self):
+        """ "house - to - house" becomes "house-to-house"; number ranges stay spaced."""
+        with given([]) as _:
+            text = "house - to - house work, verses 17 - 19 and Ũmũthĩ - inĩ"
+
+        with when("it is detokenised"):
+            result = detokenize(text)
+
+        with then("only letter-hyphen-letter gaps close"):
+            assert_that(
+                result, equal_to("house-to-house work, verses 17 - 19 and Ũmũthĩ-inĩ")
+            )
+
+    def test_length_mismatched_pairs_are_flagged(self):
+        """Pairs whose word counts differ wildly are treated as misaligned."""
+        with given([]) as _:
+            good = ("Nĩ ndĩrona mũndũ ũcio", "I see that person")
+            short_ki = ("Kwoguo ngĩrega", "So I turned down that offer and left")
+            short_en = ("Nake Jehova akamanyita guoko kwao kwa ũrĩo", "I help")
+
+        with when("each pair is checked"):
+            results = [is_misaligned(*p) for p in (good, short_ki, short_en)]
+
+        with then("only the lopsided ones are flagged"):
+            assert_that(results, equal_to([False, True, True]))
