@@ -14,6 +14,7 @@ from scripts.prepare_dataset import (
     clean_text,
     has_glued_words,
     load_parallel_pairs,
+    write_split_tsv,
 )
 from scripts.train_embeddings import load_sentences, load_train_and_val
 
@@ -184,3 +185,19 @@ def _pairs_with_leading_number(csv_paths: list[Path]) -> list[str]:
                 ):
                     offenders.append(f"{path.name} {row['Reference']}")
     return offenders
+
+
+class TestWriteSplitTsv(unittest.TestCase):
+    def test_tabs_and_newlines_inside_sentences_are_flattened(self):
+        with given([]) as _:
+            pairs = [("Ũhoro\tmwega", "good\nnews  today")]
+            path = Path(tempfile.mkdtemp()) / "nested" / "out.tsv"
+
+        with when("the split file is written"):
+            write_split_tsv(pairs, str(path))
+            lines = path.read_text(encoding="utf-8").splitlines()
+
+        with then("it has a header and one two-column row with single spaces"):
+            assert_that(
+                lines, equal_to(["kikuyu\tenglish", "Ũhoro mwega\tgood news today"])
+            )

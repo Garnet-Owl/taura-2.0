@@ -386,3 +386,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Filtered Distillation Test (N16)
 - Retested copying the big English→Kikuyu model into the small fast one, this time keeping only the best half of its sentences. Result: 26.8 BLEU vs 27.2 today, so no gain and the served model is unchanged.
+
+## 2026-12-06 - Split File Writer Test
+- Added a test that the train/validation/test files stay one sentence pair per line even when a sentence contains tabs or line breaks. No behaviour changed.
