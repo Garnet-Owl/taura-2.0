@@ -413,3 +413,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Bible Extraction Runner Tests
 - Added tests for the script that runs the Bible book extractors: every registered book has an aligned file, names are unique, a single book can be chosen by name, and an unknown name writes nothing. No behaviour changed.
+
+## 2026-12-06 - Parallel Embedding And Retrieval Edge Tests
+- Added tests for the multi-process sentence-embedding helper and for the closest-sentence lookup when there are no target sentences, the query maps to nothing, or some target embeddings are blank. No behaviour changed.
