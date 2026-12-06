@@ -416,3 +416,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Parallel Embedding And Retrieval Edge Tests
 - Added tests for the multi-process sentence-embedding helper and for the closest-sentence lookup when there are no target sentences, the query maps to nothing, or some target embeddings are blank. No behaviour changed.
+
+## 2026-12-06 - Training Run Bookkeeping Tests
+- Added tests for how training runs are tracked: reusing a saved word-vector model, training a new one, resuming an unfinished run, and starting a fresh run folder after a finished one. No behaviour changed.
