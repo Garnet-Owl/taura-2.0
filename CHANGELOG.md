@@ -431,3 +431,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Fetch Third-Party Data Without Copying It
 - Added a script that downloads two public Kikuyu-English datasets (about 99,800 new sentence pairs) from their original Hugging Face links into a git-ignored folder. The text is used for training only and is never stored in or redistributed by this repo; the README lists the links.
+
+## 2026-12-06 - Third External Dataset Added To The Fetch Script
+- The fetch script now also pulls a gated English-Kikuyu set after access was granted, keeping about 23,600 of its 380,000 rows (best quality score, no repeats, sensible length match) because most of the rest was repeated or misaligned. Still downloaded on demand, never stored in git.
