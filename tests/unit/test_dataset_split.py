@@ -231,3 +231,24 @@ class TestBuildExternalTrain(unittest.TestCase):
                 lines,
                 is_(equal_to(["kikuyu\tenglish", "ki-a\thello", "ki-b\tbye"])),
             )
+
+    def test_excluded_source_is_left_out(self):
+        """An ablation can skip one external source by file name."""
+        with given([]) as _:
+            tmp = Path(tempfile.mkdtemp())
+            ext = tmp / "external"
+            ext.mkdir()
+            (ext / "keep.csv").write_text("English,Kikuyu\nhello,ki-a\n", encoding="utf-8")
+            (ext / "noisy.csv").write_text("English,Kikuyu\nbye,ki-b\n", encoding="utf-8")
+            splits = tmp / "splits"
+            write_split_tsv([("ki-x", "x")], str(splits / "train.tsv"))
+            write_split_tsv([("ki-y", "y")], str(splits / "val.tsv"))
+            write_split_tsv([("ki-z", "z")], str(splits / "test.tsv"))
+
+        with when("building the external train file without the noisy source"):
+            count = build_external_train(str(ext), str(splits), exclude=("noisy",))
+
+        with then("only the other source is kept"):
+            lines = (splits / "train_external.tsv").read_text(encoding="utf-8").splitlines()
+            assert_that(count, is_(equal_to(1)))
+            assert_that(lines, is_(equal_to(["kikuyu\tenglish", "ki-a\thello"])))
