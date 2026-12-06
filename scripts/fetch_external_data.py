@@ -9,7 +9,10 @@ validation or test.
 Run: uv run python -m scripts.fetch_external_data
 """
 
+import io
+import os
 import re
+import urllib.request
 from pathlib import Path
 
 import pandas as pd
@@ -31,6 +34,14 @@ EXTERNAL_SOURCES: dict[str, dict[str, str]] = {
         "english": "english",
         "kikuyu": "kikuyu",
         "note": "No licence stated; owner-approved use, not redistributed",
+    },
+}
+HUB_GATED = {
+    "multi-open": {
+        "url": f"{HUB}/African-Languages-Lab/multi-open/resolve/main/data/english-kikuyu/train-00000.parquet",
+        "english": "english",
+        "kikuyu": "kikuyu",
+        "note": "Gated on the Hub (request access with HF_TOKEN); licence 'other'; keeps quality score >= 9",
     },
 }
 PARALLEL_DIR = Path("data/parallel")
@@ -64,9 +75,30 @@ def load_known_kikuyu(parallel_dir: Path = PARALLEL_DIR) -> set[str]:
     return known
 
 
+def filter_multi_open(raw: pd.DataFrame) -> pd.DataFrame:
+    """Keeps top-scored, unique, plausibly aligned pairs from the noisy multi-open set."""
+    df = raw[raw["translation_quality_score"] >= 9]
+    df = df.assign(_k=df["kikuyu"].map(normalise), _e=df["english"].map(normalise))
+    df = df.drop_duplicates("_k").drop_duplicates("_e")
+    ratio = df["kikuyu_token_count"] / df["english_token_count"].clip(lower=1)
+    return df[(ratio > 0.6) & (ratio < 2.5) & (df["english_token_count"] >= 3)]
+
+
+def read_source(spec: dict[str, str]) -> pd.DataFrame:
+    """Reads a parquet source, sending the Hub token when one is set."""
+    request = urllib.request.Request(spec["url"])
+    token = os.environ.get("HF_TOKEN")
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(request, timeout=120) as response:
+        return pd.read_parquet(io.BytesIO(response.read()))
+
+
 def fetch_source(name: str, spec: dict[str, str], known: set[str]) -> int:
     """Downloads one source and writes its cleaned CSV; returns the pair count."""
-    raw = pd.read_parquet(spec["url"])
+    raw = read_source(spec)
+    if name == "multi-open":
+        raw = filter_multi_open(raw)
     df = raw.rename(columns={spec["english"]: "English", spec["kikuyu"]: "Kikuyu"})
     df = drop_known_pairs(clean_pairs(df), known)
     EXTERNAL_DIR.mkdir(parents=True, exist_ok=True)
@@ -77,7 +109,7 @@ def fetch_source(name: str, spec: dict[str, str], known: set[str]) -> int:
 
 def main() -> None:
     known = load_known_kikuyu()
-    for name, spec in EXTERNAL_SOURCES.items():
+    for name, spec in {**EXTERNAL_SOURCES, **HUB_GATED}.items():
         fetch_source(name, spec, known)
 
 
