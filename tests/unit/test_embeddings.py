@@ -410,3 +410,50 @@ class TestCslsGpuFallback(unittest.TestCase):
                     penalty = compute_csls_penalty(embs, ref, k=1)
         with then([]) as _:
             assert_that(penalty.tolist(), equal_to([1.0, 0.0]))
+
+
+def _fake_fasttext_model(words: list[str], dim: int = 4) -> MagicMock:
+    """A tiny stand-in for a FastText model with deterministic word vectors."""
+    rng = np.random.default_rng(0)
+    vectors = {w: rng.normal(size=dim).astype(np.float32) for w in words}
+    model = MagicMock()
+    model.get_words.return_value = words
+    model.get_word_vector.side_effect = lambda w: vectors.get(
+        w, np.zeros(dim, dtype=np.float32)
+    )
+    return model
+
+
+def _build_translator() -> CrossLingualTranslator:
+    words = ["mwana", "mũthuri", "mũndũ"]
+    return CrossLingualTranslator(
+        src_model=_fake_fasttext_model(["child", "man", "person"]),
+        tgt_model=_fake_fasttext_model(words),
+        projection_matrix=np.eye(4, dtype=np.float32),
+        tgt_sentences=words,
+        precomputed_tgt_embeddings=np.eye(3, 4, dtype=np.float32),
+        csls_k=1,
+    )
+
+
+class TestVocabHnswIndex(unittest.TestCase):
+    def test_builds_a_unit_norm_index_over_the_target_vocabulary(self):
+        with given([]) as _:
+            translator = _build_translator()
+        with when([]) as _:
+            translator.build_vocab_hnsw_index()
+        with then([]) as _:
+            norms = np.linalg.norm(translator.tgt_vocab_embeddings, axis=1)
+            assert_that(translator._vocab_hnsw_index.get_current_count(), equal_to(3))
+            assert_that(bool(np.allclose(norms, 1.0, atol=1e-5)), is_(True))
+            assert_that(len(translator.tgt_word_csls_penalty), equal_to(3))
+
+    def test_keeps_the_brute_force_search_when_hnswlib_is_missing(self):
+        with given([]) as _:
+            translator = _build_translator()
+        with when([]) as _:
+            with patch.dict(sys.modules, {"hnswlib": None}):
+                translator.build_vocab_hnsw_index()
+        with then([]) as _:
+            assert_that(translator._vocab_hnsw_index is None, is_(True))
+            assert_that(hasattr(translator, "tgt_vocab_words"), is_(False))
