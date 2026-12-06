@@ -392,3 +392,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06
 - Tested a second filtered-distillation variant for English to Kikuyu (26.93 BLEU / 54.95 chrF); no real gain over the current model, so the published models are unchanged.
+
+## 2026-12-06 - Candidate Retrieval And API Error Tests
+- Added tests for the "top matching sentences" feature (ordering, limits, empty and zero-signal cases) and for the API's "model not loaded" errors. No behaviour changed.
