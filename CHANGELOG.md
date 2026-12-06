@@ -401,3 +401,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Server Start-Up Tests
 - Added tests for how the server loads the word-vector models when it starts: it stays safely idle when files are missing, builds both translation directions when they exist, and trims the sentence memory to match saved embeddings. No behaviour changed.
+
+## 2026-12-06 - Training Script Data Helper Tests
+- Added tests for how the training script reads sentence files, skips incomplete rows, writes its text files and saves scores (keeping earlier evaluation results, and surviving a damaged scores file). No behaviour changed.
