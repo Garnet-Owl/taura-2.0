@@ -395,3 +395,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Candidate Retrieval And API Error Tests
 - Added tests for the "top matching sentences" feature (ordering, limits, empty and zero-signal cases) and for the API's "model not loaded" errors. No behaviour changed.
+
+## 2026-12-06 - Full Evaluation Run Test
+- Added tests for a complete offline evaluation run: scores for both directions are saved, existing entries in the metrics file are kept, and a corrupt metrics file no longer stops the run. No behaviour changed.
