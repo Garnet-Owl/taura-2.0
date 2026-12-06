@@ -428,3 +428,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - New Data Survey And Next Experiment Plan
 - Looked for more Kikuyu-English data online. One new, openly licensed set is a good candidate (about 3,850 agriculture sentence pairs, Apache-2.0); a large 94k-pair set of publication text is approved by the owner for use, with the licence question left to them. Recorded the plan to try a trimmed-down NLLB model for English to Kikuyu next.
+
+## 2026-12-06 - Fetch Third-Party Data Without Copying It
+- Added a script that downloads two public Kikuyu-English datasets (about 99,800 new sentence pairs) from their original Hugging Face links into a git-ignored folder. The text is used for training only and is never stored in or redistributed by this repo; the README lists the links.
