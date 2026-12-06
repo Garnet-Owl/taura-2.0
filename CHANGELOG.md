@@ -410,3 +410,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Graphics-Card Fallback Tests For Alignment
 - Added tests that word-vector alignment and its refinement step still give the right answer on a normal processor when the graphics-card path fails. No behaviour changed.
+
+## 2026-12-06 - Bible Extraction Runner Tests
+- Added tests for the script that runs the Bible book extractors: every registered book has an aligned file, names are unique, a single book can be chosen by name, and an unknown name writes nothing. No behaviour changed.
