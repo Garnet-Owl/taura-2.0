@@ -437,3 +437,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - External Data Prepared As Train-Only
 - `scripts.prepare_dataset` now also writes a git-ignored `train_external.tsv` (about 123,000 pairs from the downloaded third-party sets), dropping anything that shares a sentence with validation or test, so held-out scores stay honest. The regular train, validation and test files are unchanged.
+
+## 2026-12-06 - Licence Check Of Other Kikuyu Datasets
+- Looked at four other public Kikuyu datasets on Hugging Face: none states a licence, so none is added. Two English-Kikuyu sets are tiny (about 420 and a few thousand rows), one is audio only (214 GB, gated), and one is Kikuyu-Swahili, not English.
