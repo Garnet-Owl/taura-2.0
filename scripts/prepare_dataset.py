@@ -16,8 +16,10 @@ Train only on train.tsv, tune and compare on val.tsv, and keep test.tsv for fina
 comparisons. Rebuild the split after adding a book: uv run python -m scripts.prepare_dataset
 """
 
+import argparse
 import os
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 import pandas as pd
@@ -91,12 +93,15 @@ def _read_split_pairs(splits_dir: str, name: str) -> list[tuple[str, str]]:
     return list(zip(df["kikuyu"], df["english"], strict=True))
 
 
-def build_external_train(external_dir: str, splits_dir: str) -> int:
+def build_external_train(
+    external_dir: str, splits_dir: str, exclude: Iterable[str] = ()
+) -> int:
     """Writes train_external.tsv: external pairs not seen in val/test or train.
 
     External data (git-ignored, see scripts.fetch_external_data) is train-only.
     Any pair whose Kikuyu or English side appears in val/test is dropped so the
-    held-out scores stay clean. Returns the number of pairs written.
+    held-out scores stay clean. Sources named in `exclude` (file stems,
+    for ablations) are skipped. Returns the number of pairs written.
     """
     held_ki, held_en = set(), set()
     for name in ("val", "test"):
@@ -105,7 +110,10 @@ def build_external_train(external_dir: str, splits_dir: str) -> int:
             held_en.add(en)
     seen = set(_read_split_pairs(splits_dir, "train"))
     kept: list[tuple[str, str]] = []
+    skipped = set(exclude)
     for path in sorted(Path(external_dir).glob("*.csv")):
+        if path.stem in skipped:
+            continue
         for en, ki in pd.read_csv(path, dtype=str).fillna("").itertuples(index=False):
             ki, en = clean_text(ki), clean_text(en)
             pair = (ki, en)
@@ -117,9 +125,19 @@ def build_external_train(external_dir: str, splits_dir: str) -> int:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--exclude-source",
+        action="append",
+        default=[],
+        help="External source (file stem in data/external) to leave out; repeatable",
+    )
+    args = parser.parse_args()
     build_splits(config.PARALLEL_DATA_DIR, config.SPLITS_DIR)
     if Path(config.EXTERNAL_DATA_DIR).is_dir():
-        build_external_train(config.EXTERNAL_DATA_DIR, config.SPLITS_DIR)
+        build_external_train(
+            config.EXTERNAL_DATA_DIR, config.SPLITS_DIR, exclude=args.exclude_source
+        )
 
 
 if __name__ == "__main__":
