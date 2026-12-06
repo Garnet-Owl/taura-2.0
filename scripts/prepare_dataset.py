@@ -58,6 +58,17 @@ _SPACED_DQUOTE = re.compile(r'"\s+([^"]*?)\s+"')
 _SPACED_SQUOTE = re.compile(r"^'\s+(.*?)\s+'$")
 
 
+_WORD_HYPHEN = re.compile(r"(?<=[^\W\d_]) - (?=[^\W\d_])")
+MIN_LENGTH_RATIO = 0.4
+MAX_LENGTH_RATIO = 3.0
+
+
+def is_misaligned(kikuyu: str, english: str) -> bool:
+    """True when the Kikuyu/English word counts differ too much to be a translation."""
+    ratio = max(len(kikuyu.split()), 1) / max(len(english.split()), 1)
+    return not MIN_LENGTH_RATIO <= ratio <= MAX_LENGTH_RATIO
+
+
 def detokenize(text: str) -> str:
     """Rejoins OPUS-style tokenised text ("word , word 's") into normal spacing.
 
@@ -67,6 +78,7 @@ def detokenize(text: str) -> str:
     text = _SPACED_DQUOTE.sub(r'"\1"', text)
     text = _SPACED_SQUOTE.sub(r"'\1'", text)
     text = _CONTRACTION.sub(r"\1", text)
+    text = _WORD_HYPHEN.sub("-", text)
     return _SPACE_AFTER.sub(r"\1", _SPACE_BEFORE.sub(r"\1", text))
 
 
@@ -136,7 +148,14 @@ def build_external_train(
         for en, ki in pd.read_csv(path, dtype=str).fillna("").itertuples(index=False):
             ki, en = detokenize(clean_text(ki)), detokenize(clean_text(en))
             pair = (ki, en)
-            if ki and en and ki not in held_ki and en not in held_en and pair not in seen:
+            if (
+                ki
+                and en
+                and not is_misaligned(ki, en)
+                and ki not in held_ki
+                and en not in held_en
+                and pair not in seen
+            ):
                 seen.add(pair)
                 kept.append(pair)
     write_split_tsv(kept, os.path.join(splits_dir, "train_external.tsv"))
