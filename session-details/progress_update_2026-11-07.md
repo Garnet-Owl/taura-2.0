@@ -39,3 +39,6 @@ None.
 
 ## Update: N15
 - N15 (CPU only, published CT2 int8 En->Ki model, 300 random val sentences, 4 threads): beam 4 53.53 BLEU / 186 ms per sentence (baseline); beam 1 51.54 / 80 ms; beam 8 53.87 / 386 ms; beam 4 + length penalty 1.4 53.41 / 147 ms; beam 4 + repetition penalty 1.1 48.77 / 145 ms. The published model was trained on train+val+test, so absolute scores are inflated and only the comparison between settings is meaningful. Decoding settings give no real gain; beam 4 stays. Not a held-out score; README table unchanged.
+
+## Update: N16
+- N16 (Kaggle `jameswanjiku/taura-marian-distil-f`, En->Ki only, 3,489 val): Marian trained on train + 6,255 NLLB-distilled pairs kept by round-trip chrF filter: 26.78 BLEU / 54.82 chrF vs N9 27.15 / 54.90, N8 26.99 / 54.88. No gain; filtered distillation rejected like N13. Not published; README table unchanged. Sibling kernel `jameswanjiku/taura-marian-distil-rt` was still RUNNING at the time of this note.

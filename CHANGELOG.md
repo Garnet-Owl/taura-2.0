@@ -383,3 +383,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Evaluation Script Safety Test
 - Added a test that the offline evaluation script stops with a clear error when the trained models are missing, instead of crashing. No behaviour changed.
+
+## 2026-12-06 - Filtered Distillation Test (N16)
+- Retested copying the big English→Kikuyu model into the small fast one, this time keeping only the best half of its sentences. Result: 26.8 BLEU vs 27.2 today, so no gain and the served model is unchanged.
