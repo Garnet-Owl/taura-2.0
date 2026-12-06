@@ -419,3 +419,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Training Run Bookkeeping Tests
 - Added tests for how training runs are tracked: reusing a saved word-vector model, training a new one, resuming an unfinished run, and starting a fresh run folder after a finished one. No behaviour changed.
+
+## 2026-12-06 - Dataset Splitting Tests
+- Added tests for the train/validation/test splitters: sizes match the ratios, seeds give repeatable splits, and adding new data never moves an existing pair between splits. No behaviour changed.
