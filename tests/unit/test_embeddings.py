@@ -492,3 +492,87 @@ class TestAlignmentGpuFallback(unittest.TestCase):
                     )
         with then([]) as _:
             np.testing.assert_array_almost_equal(matrix, rotation, decimal=4)
+
+
+class FakeSyncExecutor:
+    """Runs map() in-process so the parallel embedding path is testable."""
+
+    def __init__(self, max_workers, initializer, initargs):
+        FakeSyncExecutor.max_workers = max_workers
+        initializer(*initargs)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def map(self, func, items, chunksize=1):
+        return [func(item) for item in items]
+
+
+class TestParallelEmbeddingsAndRetrievalEdges(unittest.TestCase):
+    def test_parallel_embeddings_match_serial_results(self):
+        model = MagicMock()
+        model.get_word_vector.side_effect = lambda w: np.full(2, float(len(w)))
+        with given([]):
+            with patch.object(embeddings, "ProcessPoolExecutor", FakeSyncExecutor):
+                with patch.object(embeddings.fasttext, "load_model", return_value=model):
+                    with when("embedding three sentences through the worker pool"):
+                        result = embeddings.get_sentence_embeddings_parallel(
+                            "fake.bin", ["a", "bb", "a bb"], dim=2
+                        )
+        with then("rows equal the serial sentence embeddings, using one worker"):
+            expected = np.array([
+                get_sentence_embedding(model, s, dim=2) for s in ["a", "bb", "a bb"]
+            ])
+            np.testing.assert_array_almost_equal(result, expected)
+            assert_that(FakeSyncExecutor.max_workers, is_(equal_to(1)))
+
+    def test_worker_model_is_loaded_once_and_used_for_embedding(self):
+        model = MagicMock()
+        model.get_word_vector.return_value = np.array([2.0, 4.0])
+        with given([]):
+            with patch.object(embeddings.fasttext, "load_model", return_value=model):
+                embeddings._init_worker("fake.bin")
+            with when("a worker embeds a sentence"):
+                vector = embeddings._get_embedding_worker("hi", 2)
+        with then("it uses the loaded model"):
+            np.testing.assert_array_almost_equal(vector, [2.0, 4.0])
+
+    def _translator(self, projection, embeddings_matrix, sentences):
+        src = MagicMock()
+        src.get_word_vector.return_value = np.array([1.0, 0.0])
+        return CrossLingualTranslator(
+            src_model=src,
+            tgt_model=MagicMock(),
+            projection_matrix=projection,
+            tgt_sentences=sentences,
+            precomputed_tgt_embeddings=embeddings_matrix,
+            csls_k=1,
+        )
+
+    def test_retrieval_returns_empty_string_without_target_sentences(self):
+        with given([]):
+            translator = self._translator(np.eye(2), np.zeros((0, 2)), [])
+        with when("translating"):
+            result = translator.translate_sentence_retrieval("x")
+        with then("the result is empty"):
+            assert_that(result, is_(equal_to("")))
+
+    def test_retrieval_falls_back_to_first_sentence_for_zero_projection(self):
+        with given([]):
+            translator = self._translator(np.zeros((2, 2)), np.eye(2), ["first", "second"])
+        with when("the projected vector has no length"):
+            result = translator.translate_sentence_retrieval("x")
+        with then("the first target sentence is returned"):
+            assert_that(result, is_(equal_to("first")))
+
+    def test_retrieval_ignores_empty_target_embeddings(self):
+        with given([]):
+            tgt = np.array([[0.0, 0.0], [1.0, 0.0]])
+            translator = self._translator(np.eye(2), tgt, ["blank", "match"])
+        with when("translating"):
+            result = translator.translate_sentence_retrieval("x")
+        with then("the non-empty matching sentence wins"):
+            assert_that(result, is_(equal_to("match")))
