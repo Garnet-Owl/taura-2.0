@@ -51,6 +51,25 @@ def clean_text(text: str) -> str:
     return " ".join(text.split())
 
 
+_SPACE_BEFORE = re.compile(r"\s+([,.;:!?)\]%])")
+_SPACE_AFTER = re.compile(r"([(\[])\s+")
+_CONTRACTION = re.compile(r"\s+('(?:s|ll|re|ve|d|m)\b|n't\b)")
+_SPACED_DQUOTE = re.compile(r'"\s+([^"]*?)\s+"')
+_SPACED_SQUOTE = re.compile(r"^'\s+(.*?)\s+'$")
+
+
+def detokenize(text: str) -> str:
+    """Rejoins OPUS-style tokenised text ("word , word 's") into normal spacing.
+
+    The Bible books use ordinary punctuation, so third-party text must too or the
+    model learns to emit spaced punctuation. Already normal text is unchanged.
+    """
+    text = _SPACED_DQUOTE.sub(r'"\1"', text)
+    text = _SPACED_SQUOTE.sub(r"'\1'", text)
+    text = _CONTRACTION.sub(r"\1", text)
+    return _SPACE_AFTER.sub(r"\1", _SPACE_BEFORE.sub(r"\1", text))
+
+
 def load_parallel_pairs(parallel_dir: str) -> list[tuple[str, str]]:
     """Loads all (kikuyu, english) pairs, dropping exact duplicates in file order."""
     ki_list, en_list = load_all_parallel_csvs(parallel_dir)
@@ -115,7 +134,7 @@ def build_external_train(
         if path.stem in skipped:
             continue
         for en, ki in pd.read_csv(path, dtype=str).fillna("").itertuples(index=False):
-            ki, en = clean_text(ki), clean_text(en)
+            ki, en = detokenize(clean_text(ki)), detokenize(clean_text(en))
             pair = (ki, en)
             if ki and en and ki not in held_ki and en not in held_en and pair not in seen:
                 seen.add(pair)
