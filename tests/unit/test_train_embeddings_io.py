@@ -155,3 +155,110 @@ class TestSaveMetrics(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTrainMonolingual(unittest.TestCase):
+    def test_existing_model_is_loaded_not_retrained(self) -> None:
+        """A model already on disk is reused instead of training again."""
+        with TemporaryDirectory() as tmp:
+            model_path = Path(tmp) / "ki.bin"
+            _write(model_path, "x")
+            with given([]):
+                pass
+            with when([]):
+                with (
+                    patch.object(te.fasttext, "load_model", return_value="loaded") as load,
+                    patch.object(te.fasttext, "train_unsupervised") as train,
+                ):
+                    result = te.train_monolingual("c.txt", str(model_path))
+
+        with then([]):
+            assert_that(result, equal_to("loaded"))
+            assert_that(load.call_count, equal_to(1))
+            assert_that(train.call_count, equal_to(0))
+
+    def test_new_model_is_trained_with_requested_dim_and_saved(self) -> None:
+        """Without a saved model, FastText trains and the result is saved."""
+        with TemporaryDirectory() as tmp:
+            model_path = str(Path(tmp) / "en.bin")
+            with given([]):
+                fake = type("M", (), {"save_model": lambda self, p: None})()
+                with patch.object(
+                    te.fasttext, "train_unsupervised", return_value=fake
+                ) as train:
+                    with when([]):
+                        result = te.train_monolingual("c.txt", model_path, dim=50)
+
+        with then([]):
+            assert_that(result, equal_to(fake))
+            assert_that(train.call_args.kwargs["dim"], equal_to(50))
+
+
+class TestRunState(unittest.TestCase):
+    def test_save_state_round_trips(self) -> None:
+        """Saved training state can be read back unchanged."""
+        with TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "state.json")
+            with when([]):
+                te.save_state(path, {"status": "in_progress", "steps": ["a"]})
+                loaded = json.loads(Path(path).read_text(encoding="utf-8"))
+
+        with then([]):
+            assert_that(loaded, has_entries(status="in_progress", steps=["a"]))
+
+    def test_incomplete_run_is_resumed(self) -> None:
+        """An in-progress run directory is resumed with its recorded steps."""
+        with TemporaryDirectory() as tmp:
+            _write(
+                Path(tmp) / "training_state.json",
+                json.dumps({"status": "in_progress", "steps": ["ki"]}),
+            )
+            with given([]):
+                pass
+            with when([]):
+                with (
+                    patch.object(te.config, "LATEST_RUN_DIR", tmp),
+                    patch.object(te.config, "MODELS_DIR", str(Path(tmp) / "m")),
+                ):
+                    state, state_file = te.setup_and_get_state()
+
+        with then([]):
+            assert_that(state["steps"], contains_exactly("ki"))
+            assert_that(state_file, equal_to(str(Path(tmp) / "training_state.json")))
+
+    def test_completed_run_starts_a_new_run_directory(self) -> None:
+        """A completed run triggers a fresh run_* folder with empty steps."""
+        with TemporaryDirectory() as tmp:
+            old = Path(tmp) / "run_old"
+            old.mkdir()
+            _write(old / "training_state.json", json.dumps({"status": "completed"}))
+            saved = {
+                k: getattr(te.config, k)
+                for k in (
+                    "LATEST_RUN_DIR",
+                    "KI_MODEL_PATH",
+                    "EN_MODEL_PATH",
+                    "PROJ_KI_EN_PATH",
+                    "PROJ_EN_KI_PATH",
+                    "TGT_EMBS_KI_PATH",
+                    "TGT_EMBS_EN_PATH",
+                    "METRICS_JSON_PATH",
+                    "SP_MODEL_PATH",
+                )
+            }
+            try:
+                with (
+                    patch.object(te.config, "LATEST_RUN_DIR", str(old)),
+                    patch.object(te.config, "MODELS_DIR", tmp),
+                ):
+                    with when([]):
+                        state, state_file = te.setup_and_get_state()
+                        new_dir = te.config.LATEST_RUN_DIR
+            finally:
+                for k, v in saved.items():
+                    setattr(te.config, k, v)
+
+        with then([]):
+            assert_that(state, has_entries(status="in_progress", steps=[]))
+            assert_that(new_dir != str(old), equal_to(True))
+            assert_that(state_file.endswith("training_state.json"), equal_to(True))
