@@ -404,3 +404,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Training Script Data Helper Tests
 - Added tests for how the training script reads sentence files, skips incomplete rows, writes its text files and saves scores (keeping earlier evaluation results, and surviving a damaged scores file). No behaviour changed.
+
+## 2026-12-06 - Word Lookup Index Tests
+- Added tests for the fast word-lookup index used by the word-vector translator: it covers every target word with unit-length vectors, and the translator keeps working with plain search when the optional index library is missing. No behaviour changed.
