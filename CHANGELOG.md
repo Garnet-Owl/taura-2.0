@@ -407,3 +407,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Word Lookup Index Tests
 - Added tests for the fast word-lookup index used by the word-vector translator: it covers every target word with unit-length vectors, and the translator keeps working with plain search when the optional index library is missing. No behaviour changed.
+
+## 2026-12-06 - Graphics-Card Fallback Tests For Alignment
+- Added tests that word-vector alignment and its refinement step still give the right answer on a normal processor when the graphics-card path fails. No behaviour changed.

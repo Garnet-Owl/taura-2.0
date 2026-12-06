@@ -457,3 +457,38 @@ class TestVocabHnswIndex(unittest.TestCase):
         with then([]) as _:
             assert_that(translator._vocab_hnsw_index is None, is_(True))
             assert_that(hasattr(translator, "tgt_vocab_words"), is_(False))
+
+
+class TestAlignmentGpuFallback(unittest.TestCase):
+    def _rotation_data(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        theta = np.radians(10)
+        c, s = np.cos(theta), np.sin(theta)
+        rotation = np.array([[c, -s], [s, c]])
+        source = np.random.default_rng(7).normal(size=(2, 50))
+        return source, rotation @ source, rotation
+
+    def test_alignment_falls_back_to_numpy_when_the_gpu_path_fails(self):
+        with given([]) as _:
+            source, target, rotation = self._rotation_data()
+            broken_torch = MagicMock()
+            broken_torch.tensor.side_effect = RuntimeError("no gpu")
+        with when([]) as _:
+            with patch.object(embeddings, "is_cuda_available", True):
+                with patch.dict(sys.modules, {"torch": broken_torch}):
+                    matrix = learn_alignment_matrix(source, target)
+        with then([]) as _:
+            np.testing.assert_array_almost_equal(matrix, rotation, decimal=5)
+
+    def test_refinement_falls_back_to_numpy_when_the_gpu_path_fails(self):
+        with given([]) as _:
+            source, target, rotation = self._rotation_data()
+            broken_torch = MagicMock()
+            broken_torch.tensor.side_effect = RuntimeError("no gpu")
+        with when([]) as _:
+            with patch.object(embeddings, "is_cuda_available", True):
+                with patch.dict(sys.modules, {"torch": broken_torch}):
+                    matrix = iterative_procrustes(
+                        source, target, rotation.copy(), n_iters=2, csls_k=2
+                    )
+        with then([]) as _:
+            np.testing.assert_array_almost_equal(matrix, rotation, decimal=4)
