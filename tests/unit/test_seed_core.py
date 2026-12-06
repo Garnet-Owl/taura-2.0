@@ -6,7 +6,14 @@ from tempfile import TemporaryDirectory
 
 import pandas as pd
 from givenpy import given, then, when
-from hamcrest import assert_that, contains_inanyorder, equal_to, is_in
+from hamcrest import (
+    assert_that,
+    calling,
+    contains_inanyorder,
+    equal_to,
+    is_in,
+    raises,
+)
 
 from app.preprocessing.seed.core import build_seed_dictionary, normalize_word
 
@@ -62,3 +69,37 @@ class TestBuildSeedDictionary(unittest.TestCase):
                 list(result["English"][:6]),
                 contains_inanyorder(*["water", "god", "hello", "coffee", "tree", "food"]),
             )
+
+
+class TestBuildSeedDictionaryFromExcel(unittest.TestCase):
+    def test_reads_only_sheets_with_both_columns(self) -> None:
+        with given([]) as _:
+            tmp = TemporaryDirectory()
+            src = Path(tmp.name) / "d.xlsx"
+            out = Path(tmp.name) / "o" / "seed.csv"
+            good = pd.DataFrame({"English": ["mountain"] * 3, "Kikuyu": ["kĩrĩma"] * 3})
+            other = pd.DataFrame({"Notes": ["x"]})
+            with pd.ExcelWriter(src) as writer:
+                good.to_excel(writer, sheet_name="good", index=False)
+                other.to_excel(writer, sheet_name="other", index=False)
+        with when("building from the workbook"):
+            build_seed_dictionary(str(src), str(out), 1000)
+            result = pd.read_csv(out)
+        with then("the sheet with both columns is used and the folder is created"):
+            pairs = set(zip(result["English"], result["Kikuyu"], strict=False))
+            assert_that(("mountain", "kĩrĩma"), is_in(pairs))
+            tmp.cleanup()
+
+    def test_workbook_without_required_columns_raises(self) -> None:
+        with given([]) as _:
+            tmp = TemporaryDirectory()
+            src = Path(tmp.name) / "d.xlsx"
+            pd.DataFrame({"Notes": ["x"]}).to_excel(src, index=False)
+        with then("a clear error is raised"):
+            assert_that(
+                calling(build_seed_dictionary).with_args(
+                    str(src), str(Path(tmp.name) / "o.csv"), 10
+                ),
+                raises(ValueError, "English"),
+            )
+            tmp.cleanup()

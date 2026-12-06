@@ -422,3 +422,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Dataset Splitting Tests
 - Added tests for the train/validation/test splitters: sizes match the ratios, seeds give repeatable splits, and adding new data never moves an existing pair between splits. No behaviour changed.
+
+## 2026-12-06 - Seed Dictionary Spreadsheet Tests
+- Added tests for building the starter word list from an Excel workbook: sheets without both language columns are skipped, and a workbook with none raises a clear error. No behaviour changed.
