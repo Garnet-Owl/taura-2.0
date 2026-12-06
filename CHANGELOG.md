@@ -389,3 +389,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Split File Writer Test
 - Added a test that the train/validation/test files stay one sentence pair per line even when a sentence contains tabs or line breaks. No behaviour changed.
+
+## 2026-12-06
+- Tested a second filtered-distillation variant for English to Kikuyu (26.93 BLEU / 54.95 chrF); no real gain over the current model, so the published models are unchanged.

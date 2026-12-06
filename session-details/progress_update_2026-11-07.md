@@ -42,3 +42,6 @@ None.
 
 ## Update: N16
 - N16 (Kaggle `jameswanjiku/taura-marian-distil-f`, En->Ki only, 3,489 val): Marian trained on train + 6,255 NLLB-distilled pairs kept by round-trip chrF filter: 26.78 BLEU / 54.82 chrF vs N9 27.15 / 54.90, N8 26.99 / 54.88. No gain; filtered distillation rejected like N13. Not published; README table unchanged. Sibling kernel `jameswanjiku/taura-marian-distil-rt` was still RUNNING at the time of this note.
+
+## Update: N17
+- N17 (Kaggle `jameswanjiku/taura-marian-distil-rt`, 3,489 val): round-trip filter using a Ki->En model (35.89 BLEU / 54.63 chrF) kept 13,382 of 26,761 NLLB-distilled pairs; En->Ki Marian trained on train + kept pairs: 26.93 BLEU / 54.95 chrF vs N9 27.15 / 54.90, N8 26.99 / 54.88. Within noise; distillation line closed, nothing published, README table unchanged.
