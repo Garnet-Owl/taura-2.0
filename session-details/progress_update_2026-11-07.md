@@ -45,3 +45,13 @@ None.
 
 ## Update: N17
 - N17 (Kaggle `jameswanjiku/taura-marian-distil-rt`, 3,489 val): round-trip filter using a Ki->En model (35.89 BLEU / 54.63 chrF) kept 13,382 of 26,761 NLLB-distilled pairs; En->Ki Marian trained on train + kept pairs: 26.93 BLEU / 54.95 chrF vs N9 27.15 / 54.90, N8 26.99 / 54.88. Within noise; distillation line closed, nothing published, README table unchanged.
+
+## Update: Next work plan and new data survey (2026-12-06)
+Planned model experiment (owner-approved, not started): **pruned NLLB-600M for En->Ki.** N11 (full NLLB-600M) beat Marian by about 2 BLEU (29.08 vs 26.99) but is 631 MB and 1.4-2.2 s per sentence on CPU. Trim the shared vocabulary to the tokens that occur in the Kikuyu and English training text, fine-tune on the Kaggle GPU (Adafactor + gradient checkpointing), export to CT2 int8, and report held-out BLEU/chrF, CPU latency and size. Ship only if it is close to Marian's size/latency and clearly better on validation.
+
+New data survey (checked on the Hub; nothing downloaded into the repo yet):
+- **CGIAR/KikuyuEnglish_translation** (Apache-2.0, ungated, one xlsx, ~3,850 English-Kikuyu pairs on coffee, dairy, poultry, potato, banana, mango, cabbage, avocado). Human-written, new domain, redistributable. Candidate to add (check overlap with `data/parallel` and the splits, keep attribution). A copy exists as DigiGreen/KikuyuEnglish_translation (gated).
+- **michsethowusu/english-gikuyu_sentence-pairs_mt560** (94,242 pairs, tagged CC BY 4.0, zero text overlap with our corpus). The content is Watch Tower (Jehovah's Witnesses) publication text from OPUS MT560. The Hub licence tag cannot grant rights the uploader does not hold, so **do not add it to the repo or publish models trained on it** until the owner decides. Using it for private experiments only is the owner's call.
+- **NjeriKahoro/kikuyu-english-multilingual-text** (5,538 pairs, no licence stated; web comments, news, and likely machine-translated sentences). Not usable without a licence.
+- **African-Languages-Lab/multi-open** (english-kikuyu, ~380k rows claimed, licence "other", gated). Source and licence unclear. Not usable until verified.
+- Not yet checked: Kikuyu Wikipedia/Wiktionary dumps (CC BY-SA, monolingual, useful for back-translation or LM data), Common Voice Kikuyu text prompts, FLORES-200 / NLLB seed (evaluation only), Gikuyu archive project (github.com/Kiruri-oss/archive), Kikuyu-Swahili repo (starnleymbote, MIT).

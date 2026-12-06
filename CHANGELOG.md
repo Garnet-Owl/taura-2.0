@@ -425,3 +425,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Seed Dictionary Spreadsheet Tests
 - Added tests for building the starter word list from an Excel workbook: sheets without both language columns are skipped, and a workbook with none raises a clear error. No behaviour changed.
+
+## 2026-12-06 - New Data Survey And Next Experiment Plan
+- Looked for more Kikuyu-English data online. One new, openly licensed set is a good candidate (about 3,850 agriculture sentence pairs, Apache-2.0); a large 94k-pair set was left out because it is copyrighted publication text despite its Hub licence tag. Recorded the plan to try a trimmed-down NLLB model for English to Kikuyu next.
