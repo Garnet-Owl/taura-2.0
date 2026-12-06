@@ -1,6 +1,7 @@
 """Unit tests for offline translation evaluation metrics."""
 
 import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -258,3 +259,64 @@ class TestMainWithMissingModels(unittest.TestCase):
                 with then("an error is logged and no model is loaded"):
                     assert_that(log.error.called, is_(True))
                     assert_that(load_model.called, is_(False))
+
+
+class TestMainFullRun(unittest.TestCase):
+    def _run_main(self, metrics_path: Path) -> None:
+        paths = {name: str(metrics_path.parent / name) for name in ("ki", "en", "a", "b")}
+        for path in paths.values():
+            Path(path).write_text("x")
+        fake_translator = MagicMock()
+        fake_translator.translate_sentence_retrieval.side_effect = lambda s: s
+        fake_translator.translate_word_by_word.side_effect = lambda s: s
+        with (
+            patch(
+                "scripts.train_embeddings.load_train_and_val",
+                return_value=(["k1"], ["e1"], ["k2"], ["e2"]),
+            ),
+            patch("scripts.evaluate.config.KI_MODEL_PATH", paths["ki"]),
+            patch("scripts.evaluate.config.EN_MODEL_PATH", paths["en"]),
+            patch("scripts.evaluate.config.PROJ_KI_EN_PATH", paths["a"]),
+            patch("scripts.evaluate.config.PROJ_EN_KI_PATH", paths["b"]),
+            patch("scripts.evaluate.config.METRICS_JSON_PATH", str(metrics_path)),
+            patch("scripts.evaluate.fasttext.load_model"),
+            patch("scripts.evaluate.np.load", return_value=np.eye(2)),
+            patch("scripts.evaluate.CrossLingualTranslator", return_value=fake_translator),
+            patch(
+                "scripts.evaluate.evaluate_retrieval_accuracy",
+                return_value={"accuracy_top1": 1.0, "accuracy_top5": 1.0, "mrr": 1.0},
+            ),
+        ):
+            main()
+
+    def test_merges_scores_into_existing_metrics_file(self):
+        """A full run adds both directions' scores and keeps unrelated keys."""
+        with given([]) as _:
+            metrics_path = Path(tempfile.mkdtemp()) / "metrics.json"
+            metrics_path.write_text(
+                json.dumps({"keep": 1, "kikuyu_to_english": {"old": 2}})
+            )
+
+        with when("main runs with stubbed models"):
+            self._run_main(metrics_path)
+            saved = json.loads(metrics_path.read_text())
+
+        with then("old keys survive and the new metrics are written"):
+            assert_that(saved["keep"], is_(equal_to(1)))
+            assert_that(saved["kikuyu_to_english"]["old"], is_(equal_to(2)))
+            for direction in ("kikuyu_to_english", "english_to_kikuyu"):
+                for key in ("bleu_retrieval", "chrf_word_by_word", "mrr"):
+                    assert_that(key in saved[direction], is_(True))
+
+    def test_recovers_from_corrupt_metrics_file(self):
+        """A corrupt metrics file is replaced instead of crashing the run."""
+        with given([]) as _:
+            metrics_path = Path(tempfile.mkdtemp()) / "metrics.json"
+            metrics_path.write_text("{not json")
+
+        with when("main runs"):
+            self._run_main(metrics_path)
+            saved = json.loads(metrics_path.read_text())
+
+        with then("fresh metrics are saved"):
+            assert_that(saved["english_to_kikuyu"]["accuracy_top1"], is_(equal_to(1.0)))
