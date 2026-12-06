@@ -18,6 +18,9 @@ comparisons. Rebuild the split after adding a book: uv run python -m scripts.pre
 
 import os
 import re
+from pathlib import Path
+
+import pandas as pd
 
 from app.api.split import split_by_hash
 from app.shared import config
@@ -81,8 +84,42 @@ def build_splits(parallel_dir: str, splits_dir: str, seed: int = SPLIT_SEED) -> 
         write_split_tsv(split_pairs, os.path.join(splits_dir, f"{name}.tsv"))
 
 
+def _read_split_pairs(splits_dir: str, name: str) -> list[tuple[str, str]]:
+    df = pd.read_csv(
+        os.path.join(splits_dir, f"{name}.tsv"), sep="\t", dtype=str, quoting=3
+    ).fillna("")
+    return list(zip(df["kikuyu"], df["english"], strict=True))
+
+
+def build_external_train(external_dir: str, splits_dir: str) -> int:
+    """Writes train_external.tsv: external pairs not seen in val/test or train.
+
+    External data (git-ignored, see scripts.fetch_external_data) is train-only.
+    Any pair whose Kikuyu or English side appears in val/test is dropped so the
+    held-out scores stay clean. Returns the number of pairs written.
+    """
+    held_ki, held_en = set(), set()
+    for name in ("val", "test"):
+        for ki, en in _read_split_pairs(splits_dir, name):
+            held_ki.add(ki)
+            held_en.add(en)
+    seen = set(_read_split_pairs(splits_dir, "train"))
+    kept: list[tuple[str, str]] = []
+    for path in sorted(Path(external_dir).glob("*.csv")):
+        for en, ki in pd.read_csv(path, dtype=str).fillna("").itertuples(index=False):
+            ki, en = clean_text(ki), clean_text(en)
+            pair = (ki, en)
+            if ki and en and ki not in held_ki and en not in held_en and pair not in seen:
+                seen.add(pair)
+                kept.append(pair)
+    write_split_tsv(kept, os.path.join(splits_dir, "train_external.tsv"))
+    return len(kept)
+
+
 def main() -> None:
     build_splits(config.PARALLEL_DATA_DIR, config.SPLITS_DIR)
+    if Path(config.EXTERNAL_DATA_DIR).is_dir():
+        build_external_train(config.EXTERNAL_DATA_DIR, config.SPLITS_DIR)
 
 
 if __name__ == "__main__":

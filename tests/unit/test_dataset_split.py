@@ -10,6 +10,7 @@ from givenpy import given, then, when
 from hamcrest import assert_that, close_to, empty, equal_to, greater_than, is_
 
 from scripts.prepare_dataset import (
+    build_external_train,
     build_splits,
     clean_text,
     has_glued_words,
@@ -200,4 +201,33 @@ class TestWriteSplitTsv(unittest.TestCase):
         with then("it has a header and one two-column row with single spaces"):
             assert_that(
                 lines, equal_to(["kikuyu\tenglish", "Ũhoro mwega\tgood news today"])
+            )
+
+
+class TestBuildExternalTrain(unittest.TestCase):
+    def test_external_pairs_never_overlap_validation_or_test(self):
+        """External data is train-only: pairs seen in val/test on either side are dropped."""
+        with given([]) as _:
+            tmp = Path(tempfile.mkdtemp())
+            ext = tmp / "external"
+            ext.mkdir()
+            (ext / "src.csv").write_text(
+                "English,Kikuyu\nhello,ki-a\nbye,ki-b\nfresh,ki-held\nheld out,ki-new\n"
+                "hello,ki-a\n",
+                encoding="utf-8",
+            )
+            splits = tmp / "splits"
+            write_split_tsv([("ki-x", "x")], str(splits / "train.tsv"))
+            write_split_tsv([("ki-held", "other")], str(splits / "val.tsv"))
+            write_split_tsv([("ki-t", "held out")], str(splits / "test.tsv"))
+
+        with when("building the external train file"):
+            count = build_external_train(str(ext), str(splits))
+
+        with then("only unseen, unique pairs are kept"):
+            lines = (splits / "train_external.tsv").read_text(encoding="utf-8").splitlines()
+            assert_that(count, is_(equal_to(2)))
+            assert_that(
+                lines,
+                is_(equal_to(["kikuyu\tenglish", "ki-a\thello", "ki-b\tbye"])),
             )

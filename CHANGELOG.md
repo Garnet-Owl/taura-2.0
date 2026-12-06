@@ -434,3 +434,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Third External Dataset Added To The Fetch Script
 - The fetch script now also pulls a gated English-Kikuyu set after access was granted, keeping about 23,600 of its 380,000 rows (best quality score, no repeats, sensible length match) because most of the rest was repeated or misaligned. Still downloaded on demand, never stored in git.
+
+## 2026-12-06 - External Data Prepared As Train-Only
+- `scripts.prepare_dataset` now also writes a git-ignored `train_external.tsv` (about 123,000 pairs from the downloaded third-party sets), dropping anything that shares a sentence with validation or test, so held-out scores stay honest. The regular train, validation and test files are unchanged.
