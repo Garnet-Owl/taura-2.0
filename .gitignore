@@ -159,3 +159,4 @@ hf-download/
 
 # Third-party datasets fetched on demand, never committed
 data/external/
+data/splits/train_external.tsv

@@ -36,6 +36,7 @@ MODELS_DIR: str = _abs(_paths["models_dir"])
 NEURAL_MODEL_DIR: str = _abs(_paths["neural_model_dir"])
 FASTTEXT_DEPLOY_DIR: str = _abs(_paths["fasttext_deploy_dir"])
 MONOLINGUAL_DIR: str = _abs(_paths["monolingual_dir"])
+EXTERNAL_DATA_DIR: str = str(_ROOT / "data" / "external")
 SEED_DICTIONARY_PATH: str = _abs(_paths["seed_dictionary"])
 FEEDBACK_FILE_PATH: str = _abs(_paths["feedback_file"])
 
