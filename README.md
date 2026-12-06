@@ -71,6 +71,11 @@ curl http://localhost:8000/model/info
 
 `method` is `neural`, `retrieval` or `word-by-word`.
 
+## External data (not redistributed)
+Some training text comes from third-party datasets that this repo does not copy. Run `uv run python -m scripts.fetch_external_data` to download them into `data/external/` (git-ignored). They are used for training only, never for validation or test.
+- [OPUS MT560 English-Gikuyu](https://huggingface.co/datasets/michsethowusu/english-gikuyu_sentence-pairs_mt560) (about 94k pairs of publication text; used with the owner's decision, rights are being clarified with the publisher).
+- [NjeriKahoro/kikuyu-english-multilingual-text](https://huggingface.co/datasets/NjeriKahoro/kikuyu-english-multilingual-text) (about 5.5k pairs, no licence stated).
+
 ## Detailed results
 
 These are the latest three evaluated runs on the validation split. Older runs are in `CHANGELOG.md` and the git history.

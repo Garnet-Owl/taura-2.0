@@ -156,3 +156,6 @@ data/monolingual/
 /CLAUDE.md
 /scratch
 hf-download/
+
+# Third-party datasets fetched on demand, never committed
+data/external/
