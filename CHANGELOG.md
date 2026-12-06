@@ -454,3 +454,6 @@ belong in handoffs, tests, and code comments.
 
 ## 2026-12-06 - Cleaner External Training Pairs
 - Downloaded training text now also has "house - to - house" style spaced hyphens closed up (17% of it had them, against 0.1% of the Bible text), and pairs whose Kikuyu and English lengths differ by more than about 3 to 1 are dropped as likely misaligned (about 1,000 pairs). Held-out data is unchanged.
+
+## 2026-12-06 - Extra Web Data Did Not Help Translation Scores
+- Trained the small translation models with about 123,000 extra downloaded sentence pairs added. Scores on the held-out Bible-heavy set got worse (Kikuyu to English 38.9 vs 41.6, English to Kikuyu 25.3 vs 27.0 BLEU), probably because the extra text is a different style. Not published; the live models are unchanged.
